@@ -40,13 +40,13 @@ impl Explorer {
         self.selected = 0;
     }
 
-    pub fn open(&mut self, dir: &Path) {
+    pub fn open(&mut self, dir: &Path, show_hidden_files: bool) {
         self.root = dir.to_path_buf();
-        self.refresh();
+        self.refresh(show_hidden_files);
         self.visible = true;
     }
 
-    pub fn refresh(&mut self) {
+    pub fn refresh(&mut self, show_hidden_files: bool) {
         self.entries.clear();
         if let Ok(read_dir) = std::fs::read_dir(&self.root) {
             let mut items: Vec<FileEntry> = read_dir
@@ -54,7 +54,7 @@ impl Explorer {
                 .filter_map(|e| {
                     let path = e.path();
                     let name = path.file_name()?.to_string_lossy().to_string();
-                    if name.starts_with('.') {
+                    if !show_hidden_files && name.starts_with('.') {
                         return None;
                     }
                     let is_dir = path.is_dir();
@@ -84,12 +84,12 @@ impl Explorer {
         }
     }
 
-    pub fn enter(&mut self) -> Option<PathBuf> {
+    pub fn enter(&mut self, show_hidden_files: bool) -> Option<PathBuf> {
         if let Some(entry) = self.entries.get(self.selected) {
             if entry.is_dir {
                 let dir_path = entry.path.clone();
                 self.root = dir_path;
-                self.refresh();
+                self.refresh(show_hidden_files);
                 None
             } else {
                 Some(entry.path.clone())
@@ -99,10 +99,10 @@ impl Explorer {
         }
     }
 
-    pub fn go_up(&mut self) {
+    pub fn go_up(&mut self, show_hidden_files: bool) {
         if let Some(parent) = self.root.parent() {
             self.root = parent.to_path_buf();
-            self.refresh();
+            self.refresh(show_hidden_files);
         }
     }
 

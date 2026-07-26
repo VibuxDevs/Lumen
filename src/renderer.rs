@@ -14,7 +14,7 @@ pub fn render<B: Backend>(
     app: &App,
     editor: &mut Editor,
 ) -> Result<(), std::io::Error> {
-    let p = app.theme.palette();
+    let p = app.theme.palette.clone();
 
     terminal.draw(|frame| {
         let area = frame.area();
@@ -22,7 +22,7 @@ pub fn render<B: Backend>(
         let (explorer_area, main_area) = if app.explorer_visible() {
             let outer = Layout::default()
                 .direction(Direction::Horizontal)
-                .constraints([Constraint::Length(24), Constraint::Min(1)])
+                .constraints([Constraint::Length(app.explorer_width), Constraint::Min(1)])
                 .split(area);
             (Some(outer[0]), outer[1])
         } else {
@@ -32,9 +32,9 @@ pub fn render<B: Backend>(
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(4),
+                Constraint::Length(app.header_height),
                 Constraint::Min(1),
-                Constraint::Length(3),
+                Constraint::Length(app.footer_height),
             ])
             .split(main_area);
 
@@ -46,7 +46,7 @@ pub fn render<B: Backend>(
         let (editor_area, search_area) = if app.search.visible {
             let body = Layout::default()
                 .direction(Direction::Horizontal)
-                .constraints([Constraint::Min(1), Constraint::Length(36)])
+                .constraints([Constraint::Min(1), Constraint::Length(app.search_panel_width)])
                 .split(chunks[1]);
             (body[0], Some(body[1]))
         } else {

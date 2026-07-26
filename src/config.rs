@@ -7,6 +7,12 @@ pub struct Config {
     pub relative_numbers: Option<bool>,
     pub mouse: Option<bool>,
     pub autosave: Option<bool>,
+    pub explorer_width: Option<u16>,
+    pub header_height: Option<u16>,
+    pub footer_height: Option<u16>,
+    pub search_panel_width: Option<u16>,
+    pub page_size: Option<u16>,
+    pub show_hidden_files: Option<bool>,
 }
 
 impl Config {

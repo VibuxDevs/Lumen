@@ -62,7 +62,7 @@ impl Editor {
     }
 
     pub fn move_page_up(&mut self, app: &App) {
-        for _ in 0..20 {
+        for _ in 0..app.page_size {
             if self.cursor_row == 0 {
                 break;
             }
@@ -71,7 +71,7 @@ impl Editor {
     }
 
     pub fn move_page_down(&mut self, app: &App) {
-        for _ in 0..20 {
+        for _ in 0..app.page_size {
             if self.cursor_row + 1 >= app.line_count().max(1) {
                 break;
             }

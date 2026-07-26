@@ -25,11 +25,18 @@ pub struct App {
     pub status_message: String,
     pub modified: bool,
     pub theme: Theme,
+    pub themes: Vec<Theme>,
     pub line_numbers: bool,
     pub relative_numbers: bool,
     pub mouse: bool,
     pub autosave: bool,
     pub show_help: bool,
+    pub explorer_width: u16,
+    pub header_height: u16,
+    pub footer_height: u16,
+    pub search_panel_width: u16,
+    pub page_size: u16,
+    pub show_hidden_files: bool,
     pub search: SearchState,
     pub explorer: Explorer,
     history: Vec<String>,
@@ -39,16 +46,28 @@ pub struct App {
 
 impl Default for App {
     fn default() -> Self {
+        let midnight = Theme::parse_name("midnight");
+        let themes = Theme::all_names()
+            .into_iter()
+            .map(|name| Theme::parse_name(name))
+            .collect();
         Self {
             file_path: None,
             status_message: String::from("Press Ctrl+S to save, Ctrl+Q to quit"),
             modified: false,
-            theme: Theme::Midnight,
+            theme: midnight,
+            themes,
             line_numbers: true,
             relative_numbers: false,
             mouse: false,
             autosave: false,
             show_help: false,
+            explorer_width: 24,
+            header_height: 4,
+            footer_height: 3,
+            search_panel_width: 36,
+            page_size: 20,
+            show_hidden_files: false,
             search: SearchState::new(),
             explorer: Explorer::new(),
             history: Vec::new(),
@@ -109,8 +128,10 @@ impl App {
     }
 
     pub fn apply_config(&mut self, config: Config) {
-        if let Some(theme) = config.theme {
-            self.theme = Theme::parse_name(&theme);
+        if let Some(theme_name) = config.theme {
+            if let Some(found) = Theme::find(&self.themes, &theme_name) {
+                self.theme = found.clone();
+            }
         }
         if let Some(numbers) = config.line_numbers {
             self.line_numbers = numbers;
@@ -124,9 +145,27 @@ impl App {
         if let Some(autosave) = config.autosave {
             self.autosave = autosave;
         }
+        if let Some(width) = config.explorer_width {
+            self.explorer_width = width;
+        }
+        if let Some(height) = config.header_height {
+            self.header_height = height;
+        }
+        if let Some(height) = config.footer_height {
+            self.footer_height = height;
+        }
+        if let Some(width) = config.search_panel_width {
+            self.search_panel_width = width;
+        }
+        if let Some(size) = config.page_size {
+            self.page_size = size;
+        }
+        if let Some(hidden) = config.show_hidden_files {
+            self.show_hidden_files = hidden;
+        }
         self.status_message = format!(
             "Config loaded: theme={}, line_numbers={}, autosave={}",
-            self.theme.as_str(),
+            self.theme.name,
             self.line_numbers,
             self.autosave
         );

@@ -7,10 +7,10 @@ use ratatui::Terminal;
 #[test]
 fn render_empty_buffer_does_not_panic() {
     let app = App::new();
-    let editor = Editor::new();
+    let mut editor = Editor::new();
     let backend = TestBackend::new(80, 24);
     let mut terminal = Terminal::new(backend).unwrap();
-    renderer::render(&mut terminal, &app, &editor).unwrap();
+    renderer::render(&mut terminal, &app, &mut editor).unwrap();
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn render_nonempty_buffer_does_not_panic() {
     editor.cursor_col = 3;
     let backend = TestBackend::new(80, 24);
     let mut terminal = Terminal::new(backend).unwrap();
-    renderer::render(&mut terminal, &app, &editor).unwrap();
+    renderer::render(&mut terminal, &app, &mut editor).unwrap();
 }
 
 #[test]
@@ -31,21 +31,21 @@ fn render_with_search_panel_does_not_panic() {
     app.set_text("alpha beta gamma\ndelta beta epsilon\n");
     app.search.open();
     app.search.query = "beta".to_string();
-    let editor = Editor::new();
+    let mut editor = Editor::new();
     let backend = TestBackend::new(100, 24);
     let mut terminal = Terminal::new(backend).unwrap();
-    renderer::render(&mut terminal, &app, &editor).unwrap();
+    renderer::render(&mut terminal, &app, &mut editor).unwrap();
 }
 
 #[test]
 fn render_with_explorer_does_not_panic() {
     let mut app = App::new();
     app.set_text("some content\n");
-    app.explorer.open(std::path::Path::new("."));
-    let editor = Editor::new();
+    app.explorer.open(std::path::Path::new("."), app.show_hidden_files);
+    let mut editor = Editor::new();
     let backend = TestBackend::new(100, 24);
     let mut terminal = Terminal::new(backend).unwrap();
-    renderer::render(&mut terminal, &app, &editor).unwrap();
+    renderer::render(&mut terminal, &app, &mut editor).unwrap();
 }
 
 #[test]
@@ -56,9 +56,9 @@ fn render_with_help_and_explorer_and_search_does_not_panic() {
     app.search.open_replace();
     app.search.query = "line".to_string();
     app.search.replacement = "row".to_string();
-    app.explorer.open(std::path::Path::new("."));
-    let editor = Editor::new();
+    app.explorer.open(std::path::Path::new("."), app.show_hidden_files);
+    let mut editor = Editor::new();
     let backend = TestBackend::new(120, 30);
     let mut terminal = Terminal::new(backend).unwrap();
-    renderer::render(&mut terminal, &app, &editor).unwrap();
+    renderer::render(&mut terminal, &app, &mut editor).unwrap();
 }

@@ -7,7 +7,7 @@ use crossterm::{
 };
 use ratatui::{backend::CrosstermBackend, Terminal};
 
-use lumen::{app::App, config::Config, editor::Editor, renderer};
+use lumen::{app::App, config::Config, editor::Editor, renderer, themes::Theme};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
@@ -28,11 +28,70 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     if let Ok(home_dir) = env::var("HOME") {
-        let config_path = std::path::Path::new(&home_dir).join(".config/lumen/config.toml");
-        if config_path.exists() {
-            if let Ok(contents) = std::fs::read_to_string(&config_path) {
-                if let Ok(config) = Config::load_from_str(&contents) {
-                    app.apply_config(config);
+        let config_dir = std::path::Path::new(&home_dir).join(".config/lumen");
+        let themes_dir = config_dir.join("themes");
+        let _ = std::fs::create_dir_all(&themes_dir);
+        
+        let default_theme = themes_dir.join("midnight.toml");
+        if !default_theme.exists() {
+            let _ = std::fs::write(&default_theme, r#"name = "midnight"
+
+bg = { r = 15, g = 15, b = 30 }
+fg = { r = 200, g = 200, b = 220 }
+accent = "cyan"
+accent2 = "lightcyan"
+title_bg = { r = 25, g = 25, b = 50 }
+title_fg = "cyan"
+status_bg = { r = 25, g = 25, b = 50 }
+status_fg = "lightblue"
+line_num = { r = 80, g = 80, b = 110 }
+search_highlight = { r = 255, g = 200, b = 50 }
+selection = { r = 60, g = 60, b = 100 }
+gutter_bg = { r = 20, g = 20, b = 40 }
+modified = "lightred"
+shortcut_key = "yellow"
+border = { r = 60, g = 60, b = 90 }
+"#);
+        }
+        
+        let config_path = config_dir.join("lumen.conf");
+        if !config_path.exists() {
+            let default_config = r#"# Lumen configuration file
+# See https://github.com/anomalyco/lumen for documentation
+
+theme = "midnight"
+line_numbers = true
+relative_numbers = false
+mouse = false
+autosave = false
+
+# UI layout
+explorer_width = 24
+header_height = 4
+footer_height = 3
+search_panel_width = 36
+page_size = 20
+
+# File explorer
+show_hidden_files = false
+"#;
+            let _ = std::fs::write(&config_path, default_config);
+        }
+        
+        app.themes = Theme::load_all(&home_dir);
+        
+        let config_paths = [
+            config_dir.join("lumen.conf"),
+            config_dir.join("config.toml"),
+        ];
+        
+        for config_path in &config_paths {
+            if config_path.exists() {
+                if let Ok(contents) = std::fs::read_to_string(config_path) {
+                    if let Ok(config) = Config::load_from_str(&contents) {
+                        app.apply_config(config);
+                        break;
+                    }
                 }
             }
         }
@@ -117,7 +176,7 @@ fn handle_normal_input(
                 let start_dir = app.file_path.as_ref()
                     .and_then(|p| std::path::Path::new(p).parent())
                     .unwrap_or(std::path::Path::new("."));
-                app.explorer.open(start_dir);
+                app.explorer.open(start_dir, app.show_hidden_files);
             }
         }
         KeyCode::Char('z') if key.modifiers.contains(KeyModifiers::CONTROL) => {
@@ -219,7 +278,7 @@ fn handle_explorer_input(key: crossterm::event::KeyEvent, app: &mut App, editor:
             app.explorer.move_down();
         }
         KeyCode::Enter => {
-            if let Some(path) = app.explorer.enter() {
+            if let Some(path) = app.explorer.enter(app.show_hidden_files) {
                 let path_str = path.display().to_string();
                 if let Err(err) = app.load_file(&path_str) {
                     app.status_message = err.to_string();
@@ -230,7 +289,7 @@ fn handle_explorer_input(key: crossterm::event::KeyEvent, app: &mut App, editor:
             }
         }
         KeyCode::Backspace => {
-            app.explorer.go_up();
+            app.explorer.go_up(app.show_hidden_files);
         }
         _ => {}
     }
